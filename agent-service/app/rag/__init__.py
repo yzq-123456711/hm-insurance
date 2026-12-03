@@ -1,0 +1,46 @@
+import os
+
+from dotenv import load_dotenv
+from langchain_milvus import BM25BuiltInFunction, Milvus
+from langchain_openai import OpenAIEmbeddings  # 替换 OllamaEmbeddings
+
+from app.core.config import settings
+from app.rag.pipeline import RAGPipeline
+from app.rag.retriever import ParentChunkRetriever
+
+load_dotenv()  # 模块级代码在 import 时就执行，必须先加载 .env
+
+# 1.初始化向量模型（阿里云百炼）
+_embeddings = OpenAIEmbeddings(
+    model="text-embedding-v4",
+    api_key=os.environ["DASHSCOPE_API_KEY"],
+    base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+    dimensions=1024,
+    check_embedding_ctx_length=False,
+    chunk_size=10,
+)
+
+# 2.初始化VectorStore（不变）
+_vector_store = Milvus(
+    embedding_function=_embeddings,
+    collection_name="insurance_collection",
+    builtin_function=BM25BuiltInFunction(
+        analyzer_params={"type": "chinese"}
+    ),
+    vector_field=["dense", "sparse"],
+    connection_args={"uri": settings.rag.milvus_url},
+    auto_id=True,
+)
+
+# 3.创建模块级Pipeline和Retriever（不变）
+pipeline = RAGPipeline(_vector_store)
+retriever = ParentChunkRetriever(_vector_store)
+
+
+def close_rag() -> None:
+    """关闭RAG组件"""
+    pipeline.close()
+    _vector_store.client.close()
+
+
+__all__ = ['pipeline', 'retriever', 'close_rag']

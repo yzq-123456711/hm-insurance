@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.idea/
+.vscode/
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+agent-service/data/
+
+deploy/milvus/user.yaml
