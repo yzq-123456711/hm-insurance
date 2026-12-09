@@ -52,7 +52,7 @@ async def rename(
         user_id: Annotated[int, Header(alias="x-user-id")],
         service: ChatThreadService = Depends(get_service),
 ):
-    return await service.rename(thread_id, thread_id, request.title)
+    return await service.rename(user_id=user_id, id=thread_id, title=request.title)
 
 
 @router.get("/{thread_id}/messages", response_model=ChatHistoryResponse)
